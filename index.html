@@ -1,0 +1,1485 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<meta name="description" content="2027 通訊博物館電子裝置製作比賽：輸入 NFC 8 位密碼，自動顯示初中組或高中組任務 I–IV 的操作指示。">
+<title>NFC 任務解碼器｜2027 通訊博物館電子裝置製作比賽</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #eef4f8;
+    --bg-glow: #dbeafe;
+    --surface: #ffffff;
+    --surface-2: #f7fafc;
+    --ink: #0f172a;
+    --muted: #5b6b7f;
+    --line: #e2e8f0;
+    --brand: #0f766e;
+    --brand-soft: rgba(15, 118, 110, 0.12);
+    --shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
+    --shadow-soft: 0 4px 14px rgba(15, 23, 42, 0.06);
+    --red: #dc2626;
+    --green: #15803d;
+    --blue: #2563eb;
+    --danger: #b91c1c;
+    --danger-bg: #fef2f2;
+    --danger-line: #fecaca;
+    --warn: #92400e;
+    --warn-bg: #fffbeb;
+    --warn-line: #fde68a;
+    --amber: #b45309;
+    --amber-bg: #fff7ed;
+    --amber-line: #fed7aa;
+    --focus: rgba(15, 118, 110, 0.18);
+    --code-bg: #f8fafc;
+    --radius: 20px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #080f1c;
+      --bg-glow: #0c2233;
+      --surface: #101a2b;
+      --surface-2: #0b1422;
+      --ink: #e6eef9;
+      --muted: #94a3b8;
+      --line: #22314a;
+      --brand: #2dd4bf;
+      --brand-soft: rgba(45, 212, 191, 0.12);
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+      --shadow-soft: 0 4px 14px rgba(0, 0, 0, 0.25);
+      --red: #f87171;
+      --green: #4ade80;
+      --blue: #60a5fa;
+      --danger: #fca5a5;
+      --danger-bg: rgba(127, 29, 29, 0.25);
+      --danger-line: rgba(248, 113, 113, 0.35);
+      --warn: #fcd34d;
+      --warn-bg: rgba(120, 53, 15, 0.25);
+      --warn-line: rgba(251, 191, 36, 0.3);
+      --amber: #fbbf24;
+      --amber-bg: rgba(120, 53, 15, 0.22);
+      --amber-line: rgba(251, 191, 36, 0.3);
+      --focus: rgba(45, 212, 191, 0.22);
+      --code-bg: #0b1422;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    background:
+      radial-gradient(900px 380px at 50% -120px, var(--bg-glow), transparent 70%),
+      var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC",
+      "PingFang TC", "Microsoft JhengHei", sans-serif;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button, input, select { font: inherit; }
+  button { touch-action: manipulation; }
+
+  .app {
+    width: min(760px, 100%);
+    margin: 0 auto;
+    padding: 20px 16px calc(28px + env(safe-area-inset-bottom));
+  }
+
+  .hero { padding: 8px 4px 18px; }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    color: var(--brand);
+    text-transform: uppercase;
+  }
+
+  .eyebrow::before {
+    content: "";
+    width: 18px;
+    height: 2px;
+    border-radius: 999px;
+    background: var(--brand);
+  }
+
+  h1 {
+    font-size: clamp(1.7rem, 7vw, 2.25rem);
+    line-height: 1.12;
+    letter-spacing: -0.035em;
+    margin: 0.35rem 0 0.4rem;
+  }
+
+  .sub {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.94rem;
+    max-width: 34rem;
+  }
+
+  .panel,
+  .summary-card,
+  .mission-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+
+  .panel { padding: 16px; }
+
+  .label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 0 0 8px;
+  }
+
+  .field-label {
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+
+  .label-note {
+    font-size: 0.7rem;
+    color: var(--muted);
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+
+  .segmented {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 5px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    margin-bottom: 16px;
+  }
+
+  .seg-btn {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    padding: 11px 8px;
+    border-radius: 10px;
+    font-weight: 800;
+    font-size: 0.92rem;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+  }
+
+  .seg-btn.active {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--shadow-soft);
+  }
+
+  .seg-btn:focus-visible,
+  .clear-btn:focus-visible,
+  .link-btn:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  .code-row { display: flex; gap: 8px; }
+
+  #codeInput {
+    width: 100%;
+    min-width: 0;
+    flex: 1;
+    border: 1.5px solid var(--line);
+    background: var(--code-bg);
+    color: var(--ink);
+    border-radius: 14px;
+    padding: 13px 14px;
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    font-variant-numeric: tabular-nums;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+
+  #codeInput::placeholder {
+    color: var(--muted);
+    opacity: 0.55;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    font-size: 1rem;
+  }
+
+  #codeInput:focus {
+    outline: none;
+    border-color: var(--brand);
+    box-shadow: 0 0 0 4px var(--focus);
+  }
+
+  .clear-btn {
+    appearance: none;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--muted);
+    border-radius: 12px;
+    padding: 0 14px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    flex: none;
+  }
+
+  .clear-btn:active { transform: translateY(1px); }
+
+  .code-visual {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .code-cell {
+    position: relative;
+    min-height: 58px;
+    padding: 8px 4px 7px;
+    text-align: center;
+    background: var(--surface-2);
+    border: 1px dashed var(--line);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .code-cell[data-slot="0"] { --cell-accent: #2563eb; }
+  .code-cell[data-slot="1"] { --cell-accent: #d97706; }
+  .code-cell[data-slot="2"] { --cell-accent: #0f766e; }
+  .code-cell[data-slot="3"] { --cell-accent: #7c3aed; }
+
+  .code-cell .slot {
+    font-size: 0.62rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+  }
+
+  .code-cell .pair {
+    font-size: 1.2rem;
+    font-weight: 900;
+    letter-spacing: 0.14em;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+
+  .code-cell:not(.filled) .pair {
+    color: var(--muted);
+    opacity: 0.55;
+  }
+
+  .code-cell.filled {
+    border-style: solid;
+    border-color: var(--cell-accent);
+  }
+
+  .code-cell.invalid {
+    border-color: var(--danger);
+    background: var(--danger-bg);
+  }
+
+  .code-cell.invalid .pair { color: var(--danger); }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    margin-top: 12px;
+    font-size: 0.76rem;
+    color: var(--muted);
+  }
+
+  .legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--c, var(--muted));
+    flex: none;
+  }
+
+  .c-red { --c: var(--red); }
+  .c-green { --c: var(--green); }
+  .c-blue { --c: var(--blue); }
+
+  .swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    background: var(--c);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+    flex: none;
+  }
+
+  .hint-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .hint {
+    margin: 0;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+
+  .link-btn {
+    appearance: none;
+    border: 0;
+    background: none;
+    color: var(--brand);
+    font-size: 0.76rem;
+    font-weight: 800;
+    padding: 0;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    white-space: nowrap;
+    flex: none;
+  }
+
+  .notice {
+    margin: 10px 0 0;
+    padding: 10px 12px;
+    border-radius: 12px;
+    font-size: 0.8rem;
+    line-height: 1.5;
+  }
+
+  .notice.error {
+    color: var(--danger);
+    background: var(--danger-bg);
+    border: 1px solid var(--danger-line);
+  }
+
+  .notice.warn {
+    color: var(--warn);
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-line);
+  }
+
+  .results {
+    margin-top: 18px;
+    display: grid;
+    gap: 12px;
+  }
+
+  .summary-card {
+    padding: 17px 18px;
+    box-shadow: var(--shadow-soft);
+  }
+
+  .top-result { margin-bottom: 14px; }
+
+  .chip-placeholder {
+    color: var(--muted);
+    font-weight: 600;
+    border-style: dashed;
+    background: transparent;
+  }
+
+  .summary-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 1rem;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    color: var(--ink);
+  }
+
+  .mode-pill {
+    font-size: 0.8rem;
+    color: var(--brand);
+    background: var(--brand-soft);
+    border-radius: 999px;
+    padding: 4px 10px;
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 11px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface-2);
+    font-size: 0.95rem;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
+  .chip-label {
+    color: var(--muted);
+    font-size: 0.78rem;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+  }
+
+  .chip-pending {
+    color: var(--amber);
+    border-color: var(--amber-line);
+    background: var(--amber-bg);
+  }
+
+  .chip-pending .dot { background: var(--amber); }
+
+  .mission-card {
+    padding: 16px;
+    border-left: 5px solid var(--accent);
+    box-shadow: var(--shadow-soft);
+    overflow: hidden;
+  }
+
+  .m1 { --accent: #2563eb; --accent-soft: rgba(37, 99, 235, 0.11); }
+  .m2 { --accent: #b45309; --accent-soft: rgba(180, 83, 9, 0.11); }
+  .m3 { --accent: #0f766e; --accent-soft: rgba(15, 118, 110, 0.11); }
+  .m4 { --accent: #7c3aed; --accent-soft: rgba(124, 58, 237, 0.11); }
+
+  @media (prefers-color-scheme: dark) {
+    .m1 { --accent: #60a5fa; --accent-soft: rgba(96, 165, 250, 0.14); }
+    .m2 { --accent: #fbbf24; --accent-soft: rgba(251, 191, 36, 0.14); }
+    .m3 { --accent: #2dd4bf; --accent-soft: rgba(45, 212, 191, 0.14); }
+    .m4 { --accent: #c4b5fd; --accent-soft: rgba(196, 181, 253, 0.14); }
+  }
+
+  .mission-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .mission-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .mission-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: var(--accent-soft);
+    display: grid;
+    place-items: center;
+    font-size: 1.22rem;
+    flex: none;
+  }
+
+  .mission-num {
+    display: block;
+    font-size: 0.64rem;
+    font-weight: 900;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+    line-height: 1.2;
+  }
+
+  .mission-title h2 {
+    font-size: 1.02rem;
+    margin: 1px 0 0;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+  }
+
+  .pair-badge {
+    flex: none;
+    font-size: 0.68rem;
+    font-weight: 800;
+    color: var(--muted);
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    padding: 4px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+    margin-top: 2px;
+  }
+
+  .target {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 14px 0 7px;
+  }
+
+  .target .swatch { transform: translateY(1px); }
+
+  .target-qty {
+    font-size: 1.75rem;
+    font-weight: 900;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+
+  .target-unit {
+    font-size: 0.9rem;
+    font-weight: 800;
+    color: var(--muted);
+  }
+
+  .target-colour {
+    font-size: 1.1rem;
+    font-weight: 900;
+    color: var(--c);
+  }
+
+  .target-noun {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--muted);
+  }
+
+  .target-icon {
+    font-size: 1.35rem;
+    line-height: 1;
+  }
+
+  .calc {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8rem;
+    color: var(--muted);
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 4px 8px;
+    margin-bottom: 8px;
+  }
+
+  .calc strong { color: var(--ink); }
+
+  .action {
+    margin: 0;
+    font-size: 0.94rem;
+    color: var(--ink);
+  }
+
+  .action strong {
+    color: var(--accent);
+    font-weight: 900;
+  }
+
+  .crypto {
+    margin-top: 14px;
+    padding: 12px;
+    border: 1px solid var(--amber-line);
+    background: var(--amber-bg);
+    border-radius: 14px;
+  }
+
+  .crypto-head {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: var(--amber);
+  }
+
+  .crypto-x {
+    margin-top: 6px;
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: var(--ink);
+  }
+
+  .crypto-x strong {
+    font-size: 1.3rem;
+    letter-spacing: 0.05em;
+    color: var(--amber);
+  }
+
+  .y-label {
+    display: block;
+    margin-top: 10px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    color: var(--amber);
+  }
+
+  .y-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 5px;
+    flex-wrap: wrap;
+  }
+
+  .y-input {
+    width: 88px;
+    border: 1.5px solid var(--amber-line);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--ink);
+    padding: 9px 10px;
+    font-size: 1.15rem;
+    font-weight: 900;
+    text-align: center;
+    letter-spacing: 0.12em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .y-input:focus {
+    outline: none;
+    border-color: var(--amber);
+    box-shadow: 0 0 0 3px rgba(180, 83, 9, 0.15);
+  }
+
+  .y-input.is-invalid {
+    border-color: var(--danger);
+    background: var(--danger-bg);
+  }
+
+  .y-eq {
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  .mini-hint {
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-top: 6px;
+    line-height: 1.45;
+  }
+
+  .decoded-line {
+    margin: 12px 0 0;
+    font-size: 0.8rem;
+    font-weight: 800;
+    color: var(--amber);
+    letter-spacing: 0.02em;
+  }
+
+  .decoded-line strong { font-size: 1rem; }
+
+  .pending {
+    margin: 12px 0 0;
+    padding: 10px 12px;
+    font-size: 0.82rem;
+    color: var(--muted);
+    background: var(--surface-2);
+    border: 1px dashed var(--line);
+    border-radius: 10px;
+  }
+
+  .form-error {
+    margin: 12px 0 0;
+    padding: 10px 12px;
+    font-size: 0.8rem;
+    color: var(--danger);
+    background: var(--danger-bg);
+    border: 1px solid var(--danger-line);
+    border-radius: 10px;
+  }
+
+  .score-details {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--line);
+  }
+
+  .score-details summary {
+    cursor: pointer;
+    list-style: none;
+    font-size: 0.76rem;
+    font-weight: 800;
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .score-details summary::-webkit-details-marker { display: none; }
+
+  .score-details summary::before {
+    content: "▸";
+    font-size: 0.7rem;
+    transition: transform 0.15s;
+  }
+
+  .score-details[open] summary::before { transform: rotate(90deg); }
+
+  .details-body {
+    margin-top: 8px;
+    font-size: 0.8rem;
+    color: var(--muted);
+    line-height: 1.65;
+  }
+
+  .empty-state {
+    margin-top: 18px;
+    padding: 26px 18px;
+    border: 1px dashed var(--line);
+    border-radius: var(--radius);
+    text-align: center;
+    color: var(--muted);
+  }
+
+  .empty-icon {
+    font-size: 1.8rem;
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+
+  .empty-state p {
+    margin: 0;
+    font-size: 0.86rem;
+  }
+
+  .footer {
+    margin: 22px 4px 0;
+    text-align: center;
+    font-size: 0.72rem;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+
+  .footer strong { color: var(--ink); }
+
+  @media (max-width: 380px) {
+    .app { padding-left: 12px; padding-right: 12px; }
+    .panel, .mission-card { padding: 14px; }
+    .mission-icon { width: 38px; height: 38px; }
+    .pair-badge { font-size: 0.62rem; padding: 3px 6px; }
+    .target-qty { font-size: 1.55rem; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hero">
+    <div class="eyebrow">2027 通訊博物館電子裝置製作比賽</div>
+    <h1>NFC 任務解碼器</h1>
+    <p class="sub">讀取場上的 8 位密碼，立即知道任務 I–IV 要做什麼。選擇組別後直接輸入數字即可。</p>
+  </header>
+
+  <main>
+    <section class="summary-card top-result" aria-labelledby="resultTitle">
+      <div class="summary-head">
+        <span id="resultTitle">Result</span>
+        <span class="mode-pill" id="modeLabel">初中組</span>
+      </div>
+      <div class="chips" id="summaryChips" aria-live="polite">
+        <span class="chip chip-placeholder">輸入 8 位密碼後顯示結果</span>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="codeLabel">
+      <div class="label-row">
+        <span class="field-label" id="groupLabel">組別</span>
+      </div>
+      <div class="segmented" role="group" aria-labelledby="groupLabel">
+        <button type="button" class="seg-btn active" data-group="junior" aria-pressed="true">初中組</button>
+        <button type="button" class="seg-btn" data-group="senior" aria-pressed="false">高中組</button>
+      </div>
+
+      <div class="label-row">
+        <label class="field-label" for="codeInput" id="codeLabel">8 位密碼</label>
+        <span class="label-note">每 2 位一組</span>
+      </div>
+
+      <div class="code-row">
+        <input
+          id="codeInput"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          autocorrect="off"
+          spellcheck="false"
+          maxlength="20"
+          placeholder="例如 43214235"
+          aria-describedby="inputHint"
+        >
+        <button type="button" class="clear-btn" id="clearBtn">清除</button>
+      </div>
+
+      <div class="code-visual" aria-label="8 位密碼分組">
+        <div class="code-cell" data-slot="0">
+          <span class="slot">任務 I</span>
+          <span class="pair">••</span>
+        </div>
+        <div class="code-cell" data-slot="1">
+          <span class="slot">任務 II</span>
+          <span class="pair">••</span>
+        </div>
+        <div class="code-cell" data-slot="2">
+          <span class="slot">任務 III</span>
+          <span class="pair">••</span>
+        </div>
+        <div class="code-cell" data-slot="3">
+          <span class="slot">任務 IV</span>
+          <span class="pair">••</span>
+        </div>
+      </div>
+
+      <div class="legend" aria-label="顏色碼對照">
+        <span><i class="dot c-red" aria-hidden="true"></i>1 = 紅</span>
+        <span><i class="dot c-green" aria-hidden="true"></i>2 = 綠</span>
+        <span><i class="dot c-blue" aria-hidden="true"></i>3 = 藍</span>
+      </div>
+
+      <div class="hint-row">
+        <p class="hint" id="inputHint" role="status">輸入 8 位數字後，會自動顯示四個任務的指示。</p>
+        <button type="button" class="link-btn" id="exampleBtn">載入例子</button>
+      </div>
+
+      <div class="notice error" id="errorMsg" role="alert" hidden></div>
+      <div class="notice warn" id="warnMsg" hidden></div>
+    </section>
+
+    <section class="empty-state" id="emptyState">
+      <div class="empty-icon" aria-hidden="true">📡</div>
+      <p>讀卡後把 8 位數字輸入，結果會自動顯示在上方。</p>
+    </section>
+
+    <section class="results" id="results" hidden>
+      <article class="mission-card m1" id="card1">
+        <div class="mission-head">
+          <div class="mission-title">
+            <span class="mission-icon" aria-hidden="true">📦</span>
+            <div>
+              <span class="mission-num">任務 I</span>
+              <h2>紙箱辨識分類</h2>
+            </div>
+          </div>
+          <span class="pair-badge" id="pair1"></span>
+        </div>
+        <div id="body1"></div>
+      </article>
+
+      <article class="mission-card m2" id="card2">
+        <div class="mission-head">
+          <div class="mission-title">
+            <span class="mission-icon" aria-hidden="true">🧃</span>
+            <div>
+              <span class="mission-num">任務 II</span>
+              <h2>物流回收疊放</h2>
+            </div>
+          </div>
+          <span class="pair-badge" id="pair2"></span>
+        </div>
+        <div id="body2"></div>
+      </article>
+
+      <article class="mission-card m3" id="card3">
+        <div class="mission-head">
+          <div class="mission-title">
+            <span class="mission-icon" aria-hidden="true">🛒</span>
+            <div>
+              <span class="mission-num">任務 III</span>
+              <h2>購物車歸位</h2>
+            </div>
+          </div>
+          <span class="pair-badge" id="pair3"></span>
+        </div>
+        <div id="body3"></div>
+      </article>
+
+      <article class="mission-card m4" id="card4">
+        <div class="mission-head">
+          <div class="mission-title">
+            <span class="mission-icon" aria-hidden="true">⚖️</span>
+            <div>
+              <span class="mission-num">任務 IV</span>
+              <h2>散裝貨物稱重</h2>
+            </div>
+          </div>
+          <span class="pair-badge" id="pair4"></span>
+        </div>
+        <div id="body4"></div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <strong>離線可用</strong>，不需要網絡。規則依 2027 年度附則整理；高中組任務 III 的 f(x) 由大會現場公佈，需自行輸入 Y。實際安排以大會現場宣佈為準。
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var COLORS = {
+    1: { name: "紅色", cls: "c-red" },
+    2: { name: "綠色", cls: "c-green" },
+    3: { name: "藍色", cls: "c-blue" }
+  };
+
+  var state = {
+    group: "junior",
+    digits: "",
+    y: ""
+  };
+
+  var parsed = null;
+
+  var codeInput = document.getElementById("codeInput");
+  var clearBtn = document.getElementById("clearBtn");
+  var exampleBtn = document.getElementById("exampleBtn");
+  var results = document.getElementById("results");
+  var emptyState = document.getElementById("emptyState");
+  var inputHint = document.getElementById("inputHint");
+  var errorMsg = document.getElementById("errorMsg");
+  var warnMsg = document.getElementById("warnMsg");
+  var summaryChips = document.getElementById("summaryChips");
+  var modeLabel = document.getElementById("modeLabel");
+
+  function $(selector, root) {
+    return (root || document).querySelector(selector);
+  }
+
+  function $$(selector, root) {
+    return Array.prototype.slice.call((root || document).querySelectorAll(selector));
+  }
+
+  function parseCode(digits) {
+    if (!digits) {
+      return { status: "empty" };
+    }
+
+    if (digits.length < 8) {
+      return { status: "incomplete", remaining: 8 - digits.length };
+    }
+
+    var pairs = [
+      digits.slice(0, 2),
+      digits.slice(2, 4),
+      digits.slice(4, 6),
+      digits.slice(6, 8)
+    ];
+
+    var targets = [];
+
+    for (var i = 0; i < 3; i += 1) {
+      var qty = Number(pairs[i].charAt(0));
+      var colour = Number(pairs[i].charAt(1));
+
+      if (!COLORS[colour]) {
+        return {
+          status: "invalid",
+          message:
+            "第 " + (i * 2 + 1) + "–" + (i * 2 + 2) +
+            " 位的顏色碼是「" + pairs[i].charAt(1) +
+            "」，必須是 1（紅）、2（綠）或 3（藍）。"
+        };
+      }
+
+      targets.push({ qty: qty, colour: colour, pair: pairs[i] });
+    }
+
+    var weightPair = Number(pairs[3]);
+    var weight = weightPair * 2;
+    var warnings = [];
+    var missionNames = ["I", "II", "III"];
+
+    targets.forEach(function (target, index) {
+      if (target.qty === 0) {
+        warnings.push("任務 " + missionNames[index] + " 的數量是 0，請確認密碼是否正確。");
+      }
+    });
+
+    if (weight === 0) {
+      warnings.push("任務 IV 的目標重量是 0 g，請確認密碼是否正確。");
+    }
+
+    return {
+      status: "ok",
+      digits: digits,
+      pairs: pairs,
+      targets: targets,
+      x: pairs[2],
+      weightPair: weightPair,
+      weight: weight,
+      warnings: warnings
+    };
+  }
+
+  function parseY(value) {
+    if (!value) {
+      return { status: "empty" };
+    }
+
+    if (value.length < 2) {
+      return { status: "incomplete", remaining: 2 - value.length };
+    }
+
+    var qty = Number(value.charAt(0));
+    var colour = Number(value.charAt(1));
+
+    if (!COLORS[colour]) {
+      return { status: "invalid", message: "Y 的顏色碼必須是 1、2 或 3。" };
+    }
+
+    return {
+      status: "ok",
+      qty: qty,
+      colour: colour,
+      y: value,
+      warning: qty === 0 ? "Y 的數量是 0，請確認 f(x) 的計算結果。" : ""
+    };
+  }
+
+  function swatchHTML(colour) {
+    return '<span class="swatch ' + COLORS[colour].cls + '" aria-hidden="true"></span>';
+  }
+
+  function targetHTML(qty, colour, noun) {
+    var c = COLORS[colour];
+    return (
+      '<div class="target">' +
+        swatchHTML(colour) +
+        '<span class="target-qty">' + qty + '</span>' +
+        '<span class="target-unit">個</span>' +
+        '<span class="target-colour ' + c.cls + '">' + c.name + '</span>' +
+        '<span class="target-noun">' + noun + '</span>' +
+      '</div>'
+    );
+  }
+
+  function weightHTML(weight) {
+    return (
+      '<div class="target target-weight">' +
+        '<span class="target-icon" aria-hidden="true">⚖️</span>' +
+        '<span class="target-qty">' + weight + '</span>' +
+        '<span class="target-unit">g</span>' +
+        '<span class="target-noun">目標總重量</span>' +
+      '</div>'
+    );
+  }
+
+  function detailsHTML(body) {
+    return (
+      '<details class="score-details">' +
+        '<summary>評分重點</summary>' +
+        '<div class="details-body">' + body + '</div>' +
+      '</details>'
+    );
+  }
+
+  function card1HTML(p) {
+    var t = p.targets[0];
+    var c = COLORS[t.colour];
+
+    if (state.group === "junior") {
+      return (
+        targetHTML(t.qty, t.colour, "紙箱") +
+        '<p class="action">先逐個查看 12 個紙箱底部的顏色文字，認出<strong>' + c.name +
+        '箱</strong>；再遙控裝置把 <strong>' + t.qty + ' 個' + c.name +
+        '紙箱</strong>推過前方結帳線。線後只可有目標紙箱。</p>' +
+        detailsHTML(
+          "100 分：正確數量的目標箱過線，且線後沒有錯誤箱。<br>" +
+          "60 分：正確數量過線，但夾雜錯誤顏色的箱。<br>" +
+          "0 分：目標箱最終數量不正確。"
+        )
+      );
+    }
+
+    return (
+      targetHTML(t.qty, t.colour, "紙箱") +
+      '<p class="action">12 個紙箱外觀完全相同，顏色資料在箱底 NFC 標籤（1＝紅、2＝綠、3＝藍）。裝置駛入任務格，<strong>逐個近距離掃描</strong>，找出顏色碼 <strong>' +
+      t.colour + '</strong> 的紙箱，把 <strong>' + t.qty +
+      ' 個</strong>推過結帳線。</p>' +
+      detailsHTML(
+        "100 分：正確數量的目標箱過線，且線後沒有錯誤箱。<br>" +
+        "60 分：正確數量過線，但夾雜錯誤顏色的箱。<br>" +
+        "0 分：目標箱最終數量不正確。"
+      )
+    );
+  }
+
+  function card2HTML(p) {
+    var t = p.targets[1];
+    var c = COLORS[t.colour];
+
+    if (state.group === "junior") {
+      return (
+        targetHTML(t.qty, t.colour, "汽水箱") +
+        '<p class="action">把 <strong>' + t.qty + ' 個' + c.name +
+        '汽水箱</strong>移入任務區 II 的<strong>' + c.name +
+        '格</strong>。初中組只需歸位，<strong>不用疊高</strong>。</p>' +
+        detailsHTML(
+          "100 分：正確數量及顏色歸位，最底箱完全在顏色格內。<br>" +
+          "60 分：正確數量及顏色歸位，但最底箱部分超越顏色格。<br>" +
+          "0 分：錯誤數量或顏色被放進回收格。"
+        )
+      );
+    }
+
+    return (
+      targetHTML(t.qty, t.colour, "汽水箱") +
+      '<p class="action">用<strong>夾具或升降機構</strong>把 ' + t.qty + ' 個' + c.name +
+      '汽水箱放入<strong>' + c.name +
+      '格</strong>，<strong>逐一垂直疊高</strong>並保持平衡不倒；最底箱要完全在顏色格內。</p>' +
+      detailsHTML(
+        "100 分：正確數量及顏色疊高，最底箱完全在顏色格內。<br>" +
+        "60 分：正確數量及顏色疊高，但最底箱部分超越顏色格。<br>" +
+        "0 分：錯誤數量或顏色被放進回收格。"
+      )
+    );
+  }
+
+  function card3JuniorHTML(p) {
+    var t = p.targets[2];
+    var c = COLORS[t.colour];
+
+    return (
+      targetHTML(t.qty, t.colour, "空購物車") +
+      '<p class="action">把 <strong>' + t.qty + ' 架空購物車</strong>推／搬到<strong>' +
+      c.name + '停放區</strong>，並令車與車<strong>首尾接觸串連</strong>。</p>' +
+      detailsHTML(
+        "100 分：指定購物車全部在正確顏色區內串連，車輪完全沒有壓界線。<br>" +
+        "60 分：有進入正確顏色區，但部分車輪／欄杆壓界線或未串連。<br>" +
+        "0 分：數量或顏色錯誤，或混入非空購物車。"
+      )
+    );
+  }
+
+  function card3SeniorHTML(p) {
+    var yState = parseY(state.y);
+    var inputClass = yState.status === "invalid" ? "y-input is-invalid" : "y-input";
+    var ariaInvalid = yState.status === "invalid" ? ' aria-invalid="true"' : "";
+
+    return (
+      '<div class="crypto">' +
+        '<div class="crypto-head"><span aria-hidden="true">🔒</span><span>第三組是加密數據 x，不是直接答案</span></div>' +
+        '<div class="crypto-x">x = <strong>' + p.x + '</strong></div>' +
+        '<label class="y-label" for="yInput">輸入現場 f(x) 結果 Y</label>' +
+        '<div class="y-row">' +
+          '<input id="yInput" class="' + inputClass + '" type="text" inputmode="numeric" ' +
+          'maxlength="2" placeholder="例 31" value="' + state.y + '"' + ariaInvalid +
+          ' aria-describedby="yHelp">' +
+          '<span class="y-eq">→ 數量＋顏色碼</span>' +
+        '</div>' +
+        '<div class="mini-hint" id="yHelp">兩位數：左位＝數量，右位＝顏色碼（1 紅、2 綠、3 藍）。例：31＝3 個紅色。</div>' +
+      '</div>' +
+      '<div id="m3result"></div>'
+    );
+  }
+
+  function updateSeniorMission3(p) {
+    var el = document.getElementById("m3result");
+    if (!el) return;
+
+    var yState = parseY(state.y);
+
+    if (yState.status === "empty") {
+      el.innerHTML = '<p class="pending">用大會現場公佈的 f(x) 計算 Y，將結果輸入上面，就會顯示任務 III 的數量及顏色。</p>';
+      return;
+    }
+
+    if (yState.status === "incomplete") {
+      el.innerHTML = '<p class="pending">還差 ' + yState.remaining + ' 位…</p>';
+      return;
+    }
+
+    if (yState.status === "invalid") {
+      el.innerHTML = '<p class="form-error">' + yState.message + '</p>';
+      return;
+    }
+
+    var c = COLORS[yState.colour];
+
+    el.innerHTML =
+      '<div class="decoded-line">Y = f(' + p.x + ') = <strong>' + yState.y + '</strong></div>' +
+      targetHTML(yState.qty, yState.colour, "空購物車") +
+      '<p class="action">從<strong>車陣尾端</strong>施力，把整串空購物車推入<strong>' +
+      c.name + '區</strong>；車與車要保持串連，車輪不可壓到四周界線。</p>' +
+      (yState.warning ? '<div class="notice warn">' + yState.warning + '</div>' : '') +
+      detailsHTML(
+        "100 分：指定購物車全部在正確顏色區內串連，車輪完全沒有壓界線。<br>" +
+        "60 分：有進入正確顏色區，但部分車輪／欄杆壓界線或未串連。<br>" +
+        "0 分：數量或顏色錯誤，或混入非空購物車。"
+      );
+  }
+
+  function card3HTML(p) {
+    if (state.group === "junior") {
+      return card3JuniorHTML(p);
+    }
+    return card3SeniorHTML(p);
+  }
+
+  function card4HTML(p) {
+    var juniorText =
+      "生鮮區只有一款重量約固定的海鮮模型。用鏟斗／夾具按固定單件重量累加，把目標重量的海鮮放上電子秤。";
+    var seniorText =
+      "生鮮區混合多款體積、重量不規則的海鮮模型。用鏟斗微幅傾倒或夾具逐件精準投放，將電子秤調到目標克數。";
+
+    return (
+      weightHTML(p.weight) +
+      '<div class="calc">' + p.weightPair + ' × 2 g = <strong>' + p.weight + ' g</strong></div>' +
+      '<p class="action">' + (state.group === "junior" ? juniorText : seniorText) + '</p>' +
+      detailsHTML(
+        "100 分：電子秤顯示 " + p.weight + " g。<br>" +
+        "未完全吻合時：S = max(0, 100 − |ΔW| ÷ 5)，每誤差 5 g 扣 1 分。<br>" +
+        "0 分：秤上沒有海鮮。"
+      )
+    );
+  }
+
+  function renderCard1(p) {
+    document.getElementById("pair1").textContent = "第 1–2 位 · " + p.pairs[0];
+    document.getElementById("body1").innerHTML = card1HTML(p);
+  }
+
+  function renderCard2(p) {
+    document.getElementById("pair2").textContent = "第 3–4 位 · " + p.pairs[1];
+    document.getElementById("body2").innerHTML = card2HTML(p);
+  }
+
+  function renderCard3(p) {
+    document.getElementById("pair3").textContent = "第 5–6 位 · " + p.pairs[2];
+    document.getElementById("body3").innerHTML = card3HTML(p);
+
+    if (state.group === "senior") {
+      updateSeniorMission3(p);
+    }
+  }
+
+  function renderCard4(p) {
+    document.getElementById("pair4").textContent = "第 7–8 位 · " + p.pairs[3];
+    document.getElementById("body4").innerHTML = card4HTML(p);
+  }
+
+  function chipHTML(label, text, colourClass) {
+    return (
+      '<span class="chip">' +
+        '<span class="chip-label">' + label + '</span>' +
+        (colourClass ? '<i class="dot ' + colourClass + '" aria-hidden="true"></i>' : '') +
+        '<span>' + text + '</span>' +
+      '</span>'
+    );
+  }
+
+  function showSummaryPlaceholder() {
+    summaryChips.innerHTML =
+      '<span class="chip chip-placeholder">輸入 8 位密碼後顯示結果</span>';
+  }
+
+  function updateSummary() {
+    if (!parsed || parsed.status !== "ok") return;
+
+    var t1 = parsed.targets[0];
+    var t2 = parsed.targets[1];
+    var t3 = parsed.targets[2];
+    var chips = [];
+
+    chips.push(chipHTML("I", t1.qty + " 個" + COLORS[t1.colour].name, COLORS[t1.colour].cls));
+    chips.push(chipHTML("II", t2.qty + " 個" + COLORS[t2.colour].name, COLORS[t2.colour].cls));
+
+    if (state.group === "junior") {
+      chips.push(chipHTML("III", t3.qty + " 個" + COLORS[t3.colour].name, COLORS[t3.colour].cls));
+    } else {
+      var yState = parseY(state.y);
+
+      if (yState.status === "ok") {
+        chips.push(chipHTML("III", yState.qty + " 個" + COLORS[yState.colour].name, COLORS[yState.colour].cls));
+      } else if (yState.status === "invalid") {
+        chips.push('<span class="chip chip-pending"><span class="chip-label">III</span><span>Y 輸入無效</span></span>');
+      } else {
+        chips.push('<span class="chip chip-pending"><span class="chip-label">III</span><span>x=' + parsed.x + ' 待解碼</span></span>');
+      }
+    }
+
+    chips.push(chipHTML("IV", parsed.weight + " g", null));
+    summaryChips.innerHTML = chips.join("");
+  }
+
+  function updateCodeVisual() {
+    for (var i = 0; i < 4; i += 1) {
+      var cell = document.querySelector('.code-cell[data-slot="' + i + '"]');
+      var pair = state.digits.slice(i * 2, i * 2 + 2);
+      var display = pair.padEnd(2, "•");
+      var invalid = i < 3 && pair.length === 2 && !COLORS[Number(pair.charAt(1))];
+
+      cell.querySelector(".pair").textContent = display;
+      cell.classList.toggle("filled", pair.length === 2);
+      cell.classList.toggle("invalid", invalid);
+    }
+  }
+
+  function updateFeedback() {
+    errorMsg.hidden = true;
+    warnMsg.hidden = true;
+    warnMsg.innerHTML = "";
+
+    if (!state.digits) {
+      inputHint.textContent = "輸入 8 位數字後，會自動顯示四個任務的指示。";
+      return;
+    }
+
+    if (state.digits.length < 8) {
+      inputHint.textContent = "已輸入 " + state.digits.length + " 位，還差 " + (8 - state.digits.length) + " 位。";
+      return;
+    }
+
+    if (parsed.status === "invalid") {
+      inputHint.textContent = "";
+      errorMsg.textContent = parsed.message;
+      errorMsg.hidden = false;
+      return;
+    }
+
+    if (parsed.status === "ok") {
+      inputHint.textContent = "8 位密碼已解碼，結果已顯示在上方。";
+
+      if (parsed.warnings.length) {
+        warnMsg.innerHTML = parsed.warnings.map(function (warning) {
+          return "<div>" + warning + "</div>";
+        }).join("");
+        warnMsg.hidden = false;
+      }
+    }
+  }
+
+  function updateGroupUI() {
+    $$(".seg-btn").forEach(function (button) {
+      var active = button.dataset.group === state.group;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+
+    modeLabel.textContent = state.group === "junior" ? "初中組" : "高中組";
+  }
+
+  function render() {
+    updateGroupUI();
+    updateCodeVisual();
+
+    parsed = parseCode(state.digits);
+    updateFeedback();
+
+    if (parsed.status !== "ok") {
+      results.hidden = true;
+      emptyState.hidden = false;
+      showSummaryPlaceholder();
+      return;
+    }
+
+    results.hidden = false;
+    emptyState.hidden = true;
+
+    renderCard1(parsed);
+    renderCard2(parsed);
+    renderCard3(parsed);
+    renderCard4(parsed);
+    updateSummary();
+  }
+
+  codeInput.addEventListener("input", function (event) {
+    var raw = event.target.value;
+    var allDigits = raw.replace(/\D/g, "");
+    var nextDigits = allDigits.slice(0, 8);
+
+    if (raw !== nextDigits) {
+      event.target.value = nextDigits;
+    }
+
+    var oldX = state.digits.slice(4, 6);
+    var newX = nextDigits.slice(4, 6);
+
+    if (oldX !== newX) {
+      state.y = "";
+    }
+
+    state.digits = nextDigits;
+    render();
+  });
+
+  clearBtn.addEventListener("click", function () {
+    state.digits = "";
+    state.y = "";
+    codeInput.value = "";
+    render();
+    codeInput.focus();
+  });
+
+  exampleBtn.addEventListener("click", function () {
+    state.digits = "43214235";
+    state.y = "";
+    codeInput.value = "43214235";
+    render();
+  });
+
+  $$(".seg-btn").forEach(function (button) {
+    button.addEventListener("click", function () {
+      state.group = button.dataset.group;
+      render();
+    });
+  });
+
+  results.addEventListener("input", function (event) {
+    if (event.target.id !== "yInput") return;
+
+    var value = event.target.value.replace(/\D/g, "").slice(0, 2);
+
+    if (event.target.value !== value) {
+      event.target.value = value;
+    }
+
+    state.y = value;
+
+    var yState = parseY(value);
+    event.target.classList.toggle("is-invalid", yState.status === "invalid");
+    event.target.setAttribute("aria-invalid", yState.status === "invalid" ? "true" : "false");
+
+    if (parsed && parsed.status === "ok") {
+      updateSeniorMission3(parsed);
+      updateSummary();
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
